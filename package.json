@@ -1,1 +1,7 @@
-{"name":"aact-website","private":true,"scripts":{"build":"node scripts/build-static.mjs"},"engines":{"node":">=22"}}
+{
+  "name": "aact-website",
+  "private": true,
+  "scripts": { "build": "node scripts/build-static.mjs" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "@netlify/blobs": "^11.1.13" }
+}
