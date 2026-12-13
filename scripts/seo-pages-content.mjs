@@ -71,7 +71,7 @@ export const pages = [
       split: { h2: 'Made for the Dress, the Tux and the Dance Floor',
         text: ['A traditional booth gives you a strip of stills. A 360 booth gives you video: the dress twirling, the groomsmen showing off, grandma’s surprise dance move, all in slow motion with music.',
           'With cold spark machines, professional lighting, stanchions and a carpet under the platform, the booth looks like part of the room.'],
-        images: [['/360-booth-setup.webp', 'AACT 360 booth set up with lighting at an evening event'], ['/event-preview.webp', 'Bride and groom back to back on the AACT 360 booth with their wedding overlay'], ['/package-premiere.webp', 'Bride and groom dancing on the AACT 360 booth at their reception']] },
+        images: [['/wedding-booth-bubbles.webp', 'Guest with a bubble blaster on the AACT 360 booth'], ['/event-preview.webp', 'Bride and groom back to back on the AACT 360 booth with their wedding overlay'], ['/wedding-booth-money-gun.webp', 'Couple in formal wear back to back on the AACT 360 booth']] },
       timeline: { kicker: 'Your wedding day', h2: 'How the Booth Fits Your Timeline', steps: [
         ['Before guests arrive', 'We coordinate load-in with your venue and planner and set up early. Setup never comes out of your hours.'],
         ['Cocktail hour', 'The booth opens while guests are dressed up and looking for something to do.'],
@@ -84,7 +84,7 @@ export const pages = [
           { name: '4 Hours', label: 'Wedding', price: WEDDING.four, pkg: 'Wedding – 4 hrs', for: 'Cocktail hour through the dance floor, so every guest gets a turn.' },
         ] },
       specs: { kicker: 'For your venue &amp; planner', h2: 'Easy on Your Venue', items: [
-        ['10×10 ft', 'Space', 'A flat area of about 10×10 ft near the dance floor or cocktail space.'],
+        ['10×10 ft', 'Space', 'A flat area of about 10×10 ft.'],
         ['1 outlet', 'Power', 'One standard outlet nearby is all we need.'],
         ['Early', 'Setup', 'We arrive before your guests and are ready when your package starts.'],
         ['Chicagoland', 'Service area', 'Downtown hotels and lofts to suburban banquet halls. Farther out, a travel fee may apply.'],
