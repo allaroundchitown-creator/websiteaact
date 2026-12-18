@@ -7,7 +7,7 @@ const validKey=k=>typeof k==='string'&&/^lead\/\d{4}-\d{2}-\d{2}T[\d:.]+Z\/[a-f0
 const statuses=new Set(['New','Contacted','Quoted','Booked','Lost']);
 export default async function handler(request){
   const password=process.env.AACT_ADMIN_PASSWORD||'';
-  if(password.length<20)return json({error:'setup_required'},503);
+  if(password.length<8)return json({error:'setup_required'},503);
   const auth=request.headers.get('authorization')||'';
   if(!auth.startsWith('Bearer ')||!timingSafeEqual(hash(auth.slice(7)),hash(password)))return json({error:'unauthorized'},401);
   const store=getStore({name:'aact-leads',consistency:'strong'});
