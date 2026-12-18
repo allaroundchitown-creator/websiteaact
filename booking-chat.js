@@ -140,13 +140,13 @@
         if(body?.status==='held_notification_failed'){
           say(`A date hold may have been recorded, but we could not confirm the email notification. Please call or text ${ownerPhone} immediately so our team can check it.`);phase='done';return;
         }
-        say('Automatic date holds are not available right now. I can still email your request to our team, but this will NOT reserve the date.');
+        say('Automatic date holds are not available right now. I can still submit your request to our team, but this will NOT reserve the date.');
         try {await sendInquiry(true);say(`Your request was sent. Please expect a response from AACT Booths. No date hold has been placed.`);phase='done';}
         catch(_){say(`I couldn't confirm delivery. Please call or text ${ownerPhone} to ask about your date.`);phase='reserve';}
         return;
       }
       await sendInquiry(false);
-      say(`Your details have been emailed to AACT Booths. We’ll contact you about ${dateLabel(info.date)} and your package. Your date is not yet reserved.`);phase='done';
+      say(`Your details have been submitted to AACT Booths. We’ll contact you about ${dateLabel(info.date)} and your package. Your date is not yet reserved.`);phase='done';
       if(typeof window.fbq==='function')window.fbq('track','Lead');if(typeof window.gtag==='function')window.gtag('event','generate_lead',{source:'chat_inquiry'});
     } catch(_){say(`I couldn't confirm that your message was delivered. Please text ${ownerPhone}, and I’ll keep your answers here so you can retry.`);phase='reserve';}
     finally{busy=false;render();}
