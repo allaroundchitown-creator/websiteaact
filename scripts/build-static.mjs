@@ -14,6 +14,9 @@ async function inject(dir){
     if(entry.name.endsWith('.html')&&!excludePage.has(entry.name)&&!file.startsWith('dist/admin/')&&/<\/body>/i.test(html)&&!html.includes('/booking-chat.js')){
       html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/booking-chat.css">\n</head>').replace(/<\/body>/i,'<script src="/booking-chat.js" defer></script>\n</body>');
     }
+    if(entry.name.endsWith('.html')&&/<form\b/i.test(html)&&/(?:id=["'](?:bookForm|availability-form|design-form|quote-form|raffleForm|growth-form)["']|class=["'][^"']*\blead-form\b)/i.test(html)&&!html.includes('/form-validation.js')){
+      html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/form-validation.css">\n</head>').replace(/<\/body>/i,'<script src="/form-validation.js" defer></script>\n</body>');
+    }
     if(html!==original)await writeFile(file,html);
   }
 }
