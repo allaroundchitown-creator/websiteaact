@@ -9,7 +9,7 @@ export async function notifyLead(lead, fetcher=fetch, env=process.env){
   const errors=[];
   if(env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL){
     try{
-      const r=await fetcher('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':id},body:JSON.stringify({from:env.RESEND_FROM_EMAIL,to:['allaroundchitown@gmail.com'],subject,text:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n')+'\nLead ID: '+id}),signal:AbortSignal.timeout(4500)});
+      const r=await fetcher('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':id},body:JSON.stringify({from:env.RESEND_FROM_EMAIL,to:['booking@allaroundchitown.com'],subject,text:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n')+'\nLead ID: '+id}),signal:AbortSignal.timeout(4500)});
       if(r.ok)return {emailStatus:'sent',emailProvider:'resend',emailError:null};
       errors.push('resend_http_'+r.status);
     }catch{errors.push('resend_network_error');}
@@ -18,7 +18,7 @@ export async function notifyLead(lead, fetcher=fetch, env=process.env){
     const copy=new URLSearchParams();
     for(const [k,v] of Object.entries(fields))copy.set(k,String(v));
     copy.set('_subject',subject);copy.set('_template','table');copy.set('_captcha','false');copy.set('leadId',id);
-    const r=await fetcher('https://formsubmit.co/ajax/allaroundchitown@gmail.com',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded','Origin':'https://allaroundchitown.com','Referer':'https://allaroundchitown.com/'},body:copy,signal:AbortSignal.timeout(4500)});
+    const r=await fetcher('https://formsubmit.co/ajax/booking@allaroundchitown.com',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded','Origin':'https://allaroundchitown.com','Referer':'https://allaroundchitown.com/'},body:copy,signal:AbortSignal.timeout(4500)});
     const j=await r.json().catch(()=>null);
     if(r.ok&&(j?.success===true||j?.success==='true'))return {emailStatus:'sent',emailProvider:'formsubmit',emailError:null};
     errors.push('formsubmit_http_'+r.status+(r.ok?'_not_confirmed':''));
