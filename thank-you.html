@@ -227,14 +227,10 @@ footer .brand img{height:64px}
 .ty .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:4rem;align-items:center}
 .ty .script{display:block;font-family:"Caveat Brush",cursive;font-variant:small-caps;color:var(--blue);font-size:clamp(2.8rem,5vw,4.2rem);line-height:.9;margin-bottom:.4rem}
 .ty h1{font-size:clamp(2.1rem,4vw,3.2rem);font-weight:800;line-height:1.08;margin-bottom:1.1rem}
-.ty .lead{color:#bbb;font-size:1.15rem;max-width:32em;margin-bottom:1.6rem}
-.ty .recap{display:none;border:1.5px solid var(--blue);background:rgba(255,79,163,.1);border-radius:12px;padding:1rem 1.3rem;margin-bottom:1.8rem;font-family:Montserrat,sans-serif;font-size:.95rem;max-width:30em}
-.ty .recap b{color:var(--blue)}
-.ty .email-note{border:1.5px solid var(--blue);background:rgba(255,79,163,.1);border-radius:12px;padding:1rem 1.3rem;margin-bottom:1.4rem;max-width:32em;color:#eee;overflow-wrap:anywhere}
-.ty .email-note strong{display:block;color:var(--blue);margin-bottom:.35rem;font-size:1.05rem}
-.ty .email-note a{color:#fff;text-decoration:underline}
+.ty .lead{color:#bbb;font-size:1.15rem;max-width:30em;margin-bottom:1rem}
+.ty .email-note{font-size:.95rem;line-height:1.6;color:#aaa;max-width:32em;margin-bottom:2rem;overflow-wrap:anywhere}
+.ty .email-note a{color:#eee;text-decoration:underline;text-underline-offset:3px}
 .ty .acts{display:flex;flex-wrap:wrap;gap:1rem}
-.ty .btn-ghost{background:transparent;color:#fff;border:1.5px solid #fff}.ty .btn-ghost:hover{background:#fff;color:#111}
 .ty .vid{border-radius:16px;overflow:hidden;aspect-ratio:9/14;max-height:620px;justify-self:center;width:100%;max-width:400px;background:#111;box-shadow:0 30px 60px -25px rgba(255,79,163,.45)}
 .ty .vid video{width:100%;height:100%;object-fit:cover;display:block}
 .next{background:var(--gray)}
@@ -277,16 +273,13 @@ src="https://www.facebook.com/tr?id=1049079028252517&ev=PageView&noscript=1"
 <section class="ty">
   <div class="wrap grid">
     <div>
-      <span class="script">You’re on our list</span>
+      <span class="script">Request received!</span>
       <h1 id="tyTitle">Thank you! Check your email.</h1>
-      <p class="lead">We’ve received your request! Keep an eye on your inbox for availability, pricing, and the next steps to reserve your event.</p>
-      <div class="email-note"><strong>Can't find our email?</strong>Check your spam, junk, and promotions folders for a message from <a href="mailto:booking@allaroundchitown.com">booking@allaroundchitown.com</a>.</div>
-      <div class="recap" id="recap"></div>
+      <p class="lead">Look for an email from us with availability, pricing, and how to book your event.</p>
+      <p class="email-note">Don’t see it? Check spam or promotions for <a href="mailto:booking@allaroundchitown.com">booking@allaroundchitown.com</a>.</p>
       <div class="acts">
-        <a class="btn btn-blue" href="tel:2242341473">Call or Text Us</a>
-        <a class="btn btn-ghost" href="/#packages">See Packages</a>
+        <a class="btn btn-blue" href="tel:2242341473">Need help? Call us</a>
       </div>
-      <span class="urgency" style="color:#fff">Need an answer fast? Call or text (224) 234-1473</span>
     </div>
     <div class="vid"><video src="/aac-hero-video.mp4" poster="/event-preview.webp" autoplay muted loop playsinline aria-label="AACT 360 booth video from a real event"></video></div>
   </div>
@@ -329,10 +322,6 @@ document.getElementById('yr').textContent = new Date().getFullYear();
   if(!lead) return;
   const first=(lead.name||'').trim().split(/\s+/)[0];
   if(first) document.getElementById('tyTitle').textContent='Thank you, '+first+'! Check your email.';
-  const bits=[];
-  if(lead.type) bits.push('<b>'+lead.type.replace(/</g,'')+'</b>');
-  if(lead.date){const d=new Date(lead.date+'T12:00:00'); if(!isNaN(d)) bits.push('on <b>'+d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'</b>');}
-  if(bits.length){const r=document.getElementById('recap'); r.innerHTML='Checking availability for your '+bits.join(' ')+'.'; r.style.display='block';}
 })();
 </script>
 </body>
