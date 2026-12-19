@@ -3,6 +3,30 @@ import { randomUUID } from 'node:crypto';
 export const config={path:'/api/lead-submit',rateLimit:{windowLimit:15,windowSize:60,aggregateBy:['ip','domain']}};
 const response=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const permitted=new Set('name firstName lastName email phone date eventDate eventType type guests guestCount package venue notes eventAddress business websiteOrSocial offer source leadType landingPage requestedHold utm_source utm_medium utm_campaign utm_content utm_term gclid gbraid wbraid fbclid ttclid theme colors eventLocation message city zip company companyName eventName eventTime duration location referral details specialRequests'.split(' '));
+export async function notifyLead(lead, fetcher=fetch, env=process.env){
+  const fields=lead.fields||{}, id=lead.id;
+  const subject=lead.emailSubject||'AACT website inquiry';
+  const errors=[];
+  if(env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL){
+    try{
+      const r=await fetcher('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':id},body:JSON.stringify({from:env.RESEND_FROM_EMAIL,to:['allaroundchitown@gmail.com'],subject,text:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n')+'\nLead ID: '+id}),signal:AbortSignal.timeout(4500)});
+      if(r.ok)return {emailStatus:'sent',emailProvider:'resend',emailError:null};
+      errors.push('resend_http_'+r.status);
+    }catch{errors.push('resend_network_error');}
+  }else errors.push('resend_not_configured');
+  try{
+    const copy=new URLSearchParams();
+    for(const [k,v] of Object.entries(fields))copy.set(k,String(v));
+    copy.set('_subject',subject);copy.set('_template','table');copy.set('_captcha','false');copy.set('leadId',id);
+    const r=await fetcher('https://formsubmit.co/ajax/allaroundchitown@gmail.com',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded','Origin':'https://allaroundchitown.com','Referer':'https://allaroundchitown.com/'},body:copy,signal:AbortSignal.timeout(4500)});
+    const j=await r.json().catch(()=>null);
+    if(r.ok&&(j?.success===true||j?.success==='true'))return {emailStatus:'sent',emailProvider:'formsubmit',emailError:null};
+    errors.push('formsubmit_http_'+r.status+(r.ok?'_not_confirmed':''));
+  }catch{errors.push('formsubmit_network_error');}
+  console.warn('AACT lead notification failed: '+errors.join(','));
+  return {emailStatus:'failed',emailProvider:null,emailError:errors.join(', ')};
+}
+
 export default async function handler(request){
   if(request.method!=='POST')return response({success:false,error:'method_not_allowed'},405);
   const origin=request.headers.get('origin');
@@ -24,25 +48,13 @@ export default async function handler(request){
   const referer=request.headers.get('referer');
   if(referer){try{const u=new URL(referer);fields.landingPage=fields.landingPage||u.origin+u.pathname;for(const k of permitted)if(/^(utm_|gclid$|gbraid$|wbraid$|fbclid$|ttclid$)/.test(k)&&!fields[k]&&u.searchParams.has(k))fields[k]=u.searchParams.get(k).slice(0,500);}catch{}}
   const id=randomUUID(),submittedAt=new Date().toISOString(),key='lead/'+submittedAt+'/'+id;
-  const lead={id,submittedAt,status:'New',emailStatus:'pending',fields};
+  const emailSubject=String(data.get('_subject')||'AACT website inquiry').replace(/[\r\n]/g,' ').slice(0,180);
+  const lead={id,submittedAt,status:'New',emailStatus:'pending',emailSubject,fields};
   const store=getStore({name:'aact-leads',consistency:'strong'});
   try{await store.setJSON(key,lead,{onlyIfNew:true});}catch{console.error('AACT lead persistence failed');return response({success:false,error:'storage_unavailable'},503);}
-  let emailStatus='failed';
-  const subject=String(data.get('_subject')||'AACT website inquiry').replace(/[\r\n]/g,' ').slice(0,180);
-  try{
-    if(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL){
-      const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':id},body:JSON.stringify({from:process.env.RESEND_FROM_EMAIL,to:['allaroundchitown@gmail.com'],subject,text:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n')+'\nLead ID: '+id}),signal:AbortSignal.timeout(4500)});
-      if(r.ok)emailStatus='sent';
-    }
-    if(emailStatus!=='sent'){
-      const copy=new FormData();for(const [k,v] of Object.entries(fields))copy.append(k,v);
-      copy.set('_subject',subject);copy.set('_template','table');copy.set('_captcha','false');copy.set('leadId',id);
-      const r=await fetch('https://formsubmit.co/ajax/allaroundchitown@gmail.com',{method:'POST',headers:{Accept:'application/json'},body:copy,signal:AbortSignal.timeout(4500)});
-      const j=await r.json().catch(()=>null);
-      if(r.ok&&(j?.success===true||j?.success==='true'))emailStatus='sent';
-    }
-  }catch{console.warn('AACT lead notification not confirmed');}
-  try{const current=await store.getWithMetadata(key,{type:'json',consistency:'strong'});if(current)await store.setJSON(key,{...current.data,emailStatus},{onlyIfMatch:current.etag});}catch{console.warn('AACT lead notification status update failed');}
+  const result=await notifyLead(lead);
+  const {emailStatus}=result;
+  try{const current=await store.getWithMetadata(key,{type:'json',consistency:'strong'});if(current)await store.setJSON(key,{...current.data,...result,emailAttemptAt:new Date().toISOString()},{onlyIfMatch:current.etag});}catch{console.warn('AACT lead notification status update failed');}
   if((request.headers.get('accept')||'').includes('text/html'))return Response.redirect(new URL('/thank-you',request.url),303);
   return response({success:true,id,emailStatus});
 }
