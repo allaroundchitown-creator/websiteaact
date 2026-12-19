@@ -1,5 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import { createHash,timingSafeEqual } from 'node:crypto';
+import { notifyLead } from './lead-submit.mjs';
 export const config={path:'/api/lead-inbox',rateLimit:{windowLimit:20,windowSize:60,aggregateBy:['ip','domain']}};
 const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Vary':'Authorization'}});
 const hash=s=>createHash('sha256').update(s).digest();
@@ -32,6 +33,22 @@ export default async function handler(request){
         }
       }
       return json({leads,holds,total:keys.length,nextOffset:offset+100<keys.length?offset+100:null});
+    }
+    if(request.method==='POST'){
+      const origin=request.headers.get('origin');if(origin&&origin!==new URL(request.url).origin)return json({error:'invalid_origin'},403);
+      const raw=await request.text();if(raw.length>1024)return json({error:'invalid_payload'},400);
+      let body;try{body=JSON.parse(raw);}catch{return json({error:'invalid_payload'},400);}
+      if(!validKey(body?.key))return json({error:'invalid_payload'},400);
+      const current=await store.getWithMetadata(body.key,{type:'json',consistency:'strong'});
+      if(!current?.data)return json({error:'not_found'},404);
+      if(current.data.emailStatus==='sent')return json({success:true,emailStatus:'sent'});
+      if(current.data.emailStatus==='sending'&&Date.now()-Date.parse(current.data.emailAttemptAt)<120000)return json({error:'retry_in_progress'},409);
+      const claim=await store.setJSON(body.key,{...current.data,emailStatus:'sending',emailAttemptAt:new Date().toISOString()},{onlyIfMatch:current.etag});
+      if(!claim.modified)return json({error:'conflict'},409);
+      const result=await notifyLead(current.data);
+      const latest=await store.getWithMetadata(body.key,{type:'json',consistency:'strong'});
+      if(latest?.data)await store.setJSON(body.key,{...latest.data,...result,emailAttemptAt:new Date().toISOString()},{onlyIfMatch:latest.etag});
+      return json({success:true,...result});
     }
     if(request.method==='PATCH'){
       const origin=request.headers.get('origin');if(origin&&origin!==new URL(request.url).origin)return json({error:'invalid_origin'},403);
