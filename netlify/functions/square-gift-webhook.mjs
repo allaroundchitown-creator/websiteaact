@@ -27,7 +27,7 @@ export function identifyGift(payment,order,env){
 }
 async function square(path,env,fetcher){
   const base=env.SQUARE_ENVIRONMENT==='sandbox'?'https://connect.squareupsandbox.com':'https://connect.squareup.com';
-  const r=await fetcher(base+'/v2/'+path,{headers:{Authorization:'Bearer '+env.SQUARE_ACCESS_TOKEN,'Square-Version':'2026-12-16'},signal:AbortSignal.timeout(6000)});
+  const r=await fetcher(base+'/v2/'+path,{headers:{Authorization:'Bearer '+env.SQUARE_ACCESS_TOKEN,'Square-Version':'2026-09-16'},signal:AbortSignal.timeout(6000)});
   if(!r.ok)throw Error('square_http_'+r.status);
   return r.json();
 }
@@ -43,7 +43,7 @@ export function createHandler({env=process.env,fetcher=fetch,storeFactory=()=>ge
   return async request=>{
     if(request.method!=='POST')return reply(405,{ok:false});
     const configured=env.SQUARE_WEBHOOK_SIGNATURE_KEY&&env.SQUARE_ACCESS_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL&&[2,4].every(h=>env['SQUARE_GIFT_'+h+'H_CATALOG_ID']?.trim()||env['SQUARE_GIFT_'+h+'H_ITEM_NAME']?.trim());
-    if(!configured)return reply(503,{ok:false,error:'not_configured'});
+    if(!configured){const missing=['SQUARE_WEBHOOK_SIGNATURE_KEY','SQUARE_ACCESS_TOKEN','RESEND_API_KEY','RESEND_FROM_EMAIL'].filter(k=>!env[k]);for(const h of [2,4])if(!env['SQUARE_GIFT_'+h+'H_CATALOG_ID']?.trim()&&!env['SQUARE_GIFT_'+h+'H_ITEM_NAME']?.trim())missing.push('SQUARE_GIFT_'+h+'H_ITEM_NAME or CATALOG_ID');console.error('AACT gift webhook missing configuration: '+missing.join(', '));return reply(503,{ok:false,error:'not_configured'});}
     const raw=Buffer.from(await request.arrayBuffer());
     if(raw.length>262144)return reply(413,{ok:false});
     if(!signatureValid(raw,request.headers.get('x-square-hmacsha256-signature'),env.SQUARE_WEBHOOK_SIGNATURE_KEY,env.SQUARE_WEBHOOK_URL||url))return reply(403,{ok:false});
@@ -52,6 +52,10 @@ export function createHandler({env=process.env,fetcher=fetch,storeFactory=()=>ge
     if(!['payment.created','payment.updated'].includes(event.type))return reply(200,{ok:true,ignored:true});
     const notice=event.data?.object?.payment;
     if(!notice?.id||notice.status!=='COMPLETED')return reply(200,{ok:true,ignored:true});
+    // A signed event with a different amount cannot qualify for either fixed-price gift.
+    // This also acknowledges Square's sample $1 event without querying its synthetic payment ID.
+    const notifiedMoney=notice.amount_money;
+    if(notifiedMoney&&(notifiedMoney.currency!=='USD'||![29900,54900].includes(notifiedMoney.amount)))return reply(200,{ok:true,ignored:true});
     try{
       // Retrieve current state from Square; never fulfill based solely on a webhook's data.
       const {payment}=await square('payments/'+encodeURIComponent(notice.id),env,fetcher);
