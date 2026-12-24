@@ -31,7 +31,7 @@ async function square(path,env,fetcher){
   if(!r.ok)throw Error('square_http_'+r.status);
   return r.json();
 }
-function emailPayload(record,env){
+export function emailPayload(record,env){
   const booking='https://allaroundchitown.com/#book';
   const subject='Your AACT '+record.hours+'-hour 360 gift certificate';
   if(!record.email)return {from:env.RESEND_FROM_EMAIL,to:[owner],subject:'AACT gift purchase needs manual email delivery',text:'Verified gift purchase without a usable buyer email. Please locate the purchaser in Square and send the certificate manually.\nPayment ID: '+record.paymentId+'\nOrder ID: '+record.orderId+'\nGift code: '+record.code+'\nRental: '+record.hours+' hours'};
